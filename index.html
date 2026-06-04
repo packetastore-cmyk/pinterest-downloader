@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pinterest Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E60023;
+    --red-d: #b8001b;
+    --green: #0f6e56;
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --border: #e0ddd8;
+    --text: #1a1a1a;
+    --muted: #666;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header { text-align: center; margin-bottom: 2rem; }
+  .logo {
+    display: inline-flex; align-items: center; gap: 12px;
+    margin-bottom: .6rem;
+  }
+  .logo-icon {
+    width: 50px; height: 50px; background: var(--red);
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-size: 26px; font-weight: 900;
+    box-shadow: 0 4px 12px rgba(230,0,35,.3);
+  }
+  .logo h1 { font-size: 30px; font-weight: 800; }
+  .header p { color: var(--muted); font-size: 14px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem;
+  }
+
+  /* ── Input row ── */
+  .input-row { display: flex; gap: 8px; }
+  .input-row input {
+    flex: 1; height: 46px; padding: 0 14px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'Cairo', sans-serif; font-size: 14px;
+    direction: ltr; background: #fafafa; color: var(--text);
+    transition: border-color .2s;
+    outline: none;
+  }
+  .input-row input:focus { border-color: var(--red); background: #fff; }
+  .btn-main {
+    height: 46px; padding: 0 22px;
+    background: var(--red); color: #fff; border: none;
+    border-radius: 10px; font-family: 'Cairo', sans-serif;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; transition: background .15s, transform .1s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .btn-main:hover { background: var(--red-d); }
+  .btn-main:active { transform: scale(.97); }
+  .btn-main:disabled { background: #bbb; cursor: not-allowed; }
+
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+  .hint b { color: var(--text); }
+
+  /* ── Status ── */
+  .status {
+    padding: 11px 14px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; margin-top: 12px;
+    display: none; line-height: 1.6;
+  }
+  .status.loading { background: #eaf4ff; color: #1565c0; display: block; }
+  .status.error   { background: #fff0f0; color: #c62828; display: block; }
+  .status.success { background: #edfbf4; color: #1b5e20; display: block; }
+
+  /* ── Results ── */
+  .results { display: none; margin-top: 1.2rem; }
+  .results.visible { display: block; }
+  .results-label { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .media-card {
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; background: #fafafa;
+    transition: box-shadow .2s;
+  }
+  .media-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+
+  .thumb-wrap { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; }
+  .thumb-wrap img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; transition: transform .3s;
+  }
+  .media-card:hover .thumb-wrap img { transform: scale(1.04); }
+  .thumb-placeholder {
+    width: 100%; aspect-ratio: 1; background: #f0eeea;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+  }
+  .vid-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(0,0,0,.65); color: #fff;
+    border-radius: 6px; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; display: flex; align-items: center; gap: 4px;
+  }
+
+  .media-info { padding: 10px; }
+  .media-type { font-size: 11px; color: var(--muted); margin-bottom: 7px; }
+
+  .btn-dl {
+    width: 100%; height: 36px; border: none; border-radius: 8px;
+    color: #fff; font-family: 'Cairo', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s, transform .1s;
+  }
+  .btn-dl.img { background: var(--red); }
+  .btn-dl.img:hover { background: var(--red-d); }
+  .btn-dl.vid { background: var(--green); }
+  .btn-dl.vid:hover { background: #085041; }
+  .btn-dl:active { transform: scale(.97); }
+  .btn-dl:disabled { background: #bbb; cursor: not-allowed; }
+
+  /* ── Steps ── */
+  .steps {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-top: 12px;
+  }
+  .step { text-align: center; padding: 10px 6px; }
+  .step-num {
+    width: 32px; height: 32px; background: var(--red);
+    color: #fff; border-radius: 50%; font-weight: 800;
+    font-size: 14px; display: flex; align-items: center;
+    justify-content: center; margin: 0 auto 8px;
+  }
+  .step p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ── Spinner ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { display: inline-block; animation: spin .8s linear infinite; }
+
+  /* ── Footer ── */
+  .footer { text-align: center; font-size: 11px; color: #bbb; margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">P</div>
+      <h1>بنتريست داونلود</h1>
+    </div>
+    <p>حمّل الصور والفيديوهات من Pinterest بجودة عالية</p>
+  </div>
+
+  <div class="card">
+    <div class="input-row">
+      <input type="url" id="pinUrl"
+        placeholder="https://pin.it/... أو https://www.pinterest.com/pin/..." />
+      <button class="btn-main" id="fetchBtn" onclick="fetchPin()">
+        ⬇ استخراج
+      </button>
+    </div>
+    <p class="hint">
+      ✅ يقبل روابط <b>pin.it</b> المختصرة و روابط <b>pinterest.com/pin/</b> الكاملة<br>
+      📌 الصق الرابط وسيبدأ الاستخراج تلقائياً
+    </p>
+    <div class="status" id="status"></div>
+    <div class="results" id="results">
+      <div class="results-label">📥 المحتوى المتاح للتحميل</div>
+      <div class="media-grid" id="mediaGrid"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="results-label">⚡ كيف تستخدم الأداة</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <p>افتح Pinterest وانسخ رابط الصورة أو الفيديو</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <p>الصق الرابط في المربع أعلاه — سيبدأ تلقائياً</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <p>اضغط "تحميل" وسيُحفظ الملف على جهازك</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">مدعوم بسيرفر Node.js — يعمل مباشرةً بدون قيود المتصفح</div>
+</div>
+
+<script>
+  function setSt(msg, type) {
+    const el = document.getElementById('status');
+    el.innerHTML = msg;
+    el.className = 'status ' + type;
+  }
+  function hideSt() { document.getElementById('status').className = 'status'; }
+
+  async function fetchPin() {
+    const url = document.getElementById('pinUrl').value.trim();
+    if (!url) { setSt('❌ من فضلك أدخل رابطاً', 'error'); return; }
+
+    const btn = document.getElementById('fetchBtn');
+    btn.disabled = true;
+    document.getElementById('results').classList.remove('visible');
+    setSt('<span class="spin">↻</span> جارٍ الاستخراج من السيرفر...', 'loading');
+
+    try {
+      const res = await fetch(`/api/pin?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+
+      if (!data.success) {
+        setSt('❌ ' + (data.error || 'حدث خطأ'), 'error');
+      } else {
+        renderItems(data.items);
+        setSt(`✅ تم العثور على ${data.items.length} عنصر جاهز للتحميل`, 'success');
+      }
+    } catch (e) {
+      setSt('❌ تعذّر الاتصال بالسيرفر: ' + e.message, 'error');
+    }
+
+    btn.disabled = false;
+  }
+
+  function renderItems(items) {
+    const grid = document.getElementById('mediaGrid');
+    grid.innerHTML = '';
+
+    items.forEach((item, i) => {
+      const isVid = item.type === 'video';
+      const card = document.createElement('div');
+      card.className = 'media-card';
+
+      const thumbHtml = item.thumb
+        ? `<div class="thumb-wrap">
+            <img src="${item.thumb}" alt="معاينة"
+              onerror="this.parentNode.outerHTML='<div class=thumb-placeholder>${isVid ? '🎬' : '🖼️'}</div>'" />
+            ${isVid ? '<div class="vid-badge">▶ فيديو</div>' : ''}
+           </div>`
+        : `<div class="thumb-placeholder">${isVid ? '🎬' : '🖼️'}</div>`;
+
+      card.innerHTML = `
+        ${thumbHtml}
+        <div class="media-info">
+          <div class="media-type">${isVid ? '🎬 فيديو' : '🖼️ صورة'} ${items.length > 1 ? '#' + (i + 1) : ''}</div>
+          <button class="btn-dl ${isVid ? 'vid' : 'img'}"
+            onclick="downloadItem('${item.url}', '${item.filename}', this)">
+            ⬇ تحميل
+          </button>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('results').classList.add('visible');
+  }
+
+  function downloadItem(url, filename, btn) {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spin">↻</span> جارٍ...';
+    btn.disabled = true;
+
+    const a = document.createElement('a');
+    a.href = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}`;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => {
+      btn.innerHTML = '✅ تم التحميل';
+      setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 2500);
+    }, 1500);
+  }
+
+  // تلقائي عند اللصق
+  document.getElementById('pinUrl').addEventListener('paste', () => {
+    setTimeout(() => {
+      const val = document.getElementById('pinUrl').value.trim();
+      if (val.length > 10) fetchPin();
+    }, 100);
+  });
+
+  document.getElementById('pinUrl').addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchPin();
+  });
+</script>
+</body>
+</html>
